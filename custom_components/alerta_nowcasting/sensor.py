@@ -269,7 +269,21 @@ class AlerteNowcastingCoordinator(DataUpdateCoordinator):
         
         # Elimină tag-uri HTML
         zona_clean = re.sub(r'<[^>]+>', '', zona)
-        
+
+        # ANM's API spells some counties with the legacy cedilla diacritics
+        # (ş U+015F, ţ U+0163) instead of the correct comma-below forms used
+        # in ROMANIAN_COUNTIES (ș U+0219, ț U+021B). They render identically
+        # but are different codepoints, so without normalizing them here the
+        # regex match below silently fails and the county's alerts are
+        # dropped (observed for "Bucureşti" — nowcasting alerts for
+        # București never matched).
+        zona_clean = (
+            zona_clean.replace('\u015f', '\u0219')  # ş -> ș
+            .replace('\u015e', '\u0218')             # Ş -> Ș
+            .replace('\u0163', '\u021b')              # ţ -> ț
+            .replace('\u0162', '\u021a')              # Ţ -> Ț
+        )
+
         # Caută județe menționate în text
         # Exemplu: "Județul Cluj , zona de munte de peste 1800 m;"
         for county in ROMANIAN_COUNTIES:
